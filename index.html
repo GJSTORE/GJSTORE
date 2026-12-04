@@ -3865,7 +3865,9 @@
       if (vars.length > 1) { vw.style.display = "block"; document.getElementById("varopts").innerHTML = vars.map((v, i) => `<div class="vo${i === 0 ? " on" : ""}" onclick="svar(this)">${v}</div>`).join(""); }
       else vw.style.display = "none";
       // media
-      cMedia = [cldOpt(p["Imagem 1 (URL)"], 1000), cldOpt(p["Imagem 2 (URL)"], 1000), cldOpt(p["Imagem 3 (URL)"], 1000), p["Vídeo (URL)"]].filter(Boolean);
+      // 04/12: fotos além da 3ª ficam em "Imagens Extras (URLs)" (uma por linha) — entram na galeria antes do vídeo
+      const extras = String(p["Imagens Extras (URLs)"] || "").split(/\s+/).filter(u => /^https?:\/\//.test(u)).map(u => cldOpt(u, 1000));
+      cMedia = [cldOpt(p["Imagem 1 (URL)"], 1000), cldOpt(p["Imagem 2 (URL)"], 1000), cldOpt(p["Imagem 3 (URL)"], 1000), ...extras, p["Vídeo (URL)"]].filter(Boolean);
       if (!cMedia.length) cMedia = [""];
       buildCar();
       _modalHistPushed = true;
