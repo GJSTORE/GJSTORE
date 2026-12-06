@@ -2419,6 +2419,18 @@
     html.theme-light body.noite header{background:rgba(4,9,15,.92)}
     /* novidades (stories) */
     .v2st-row{display:flex;gap:14px;overflow-x:auto;padding:14px 16px 4px;scrollbar-width:none}
+    /* 05/12: categorias sempre à mão (antes só apareciam na ~5ª tela do celular) */
+    #v2catbar{position:fixed;top:56px;left:0;right:0;z-index:290;background:rgba(4,9,15,.94);backdrop-filter:blur(14px);
+      border-bottom:1px solid var(--border);transform:translateY(-120%);transition:transform .25s ease;pointer-events:none}
+    html.theme-light #v2catbar{background:rgba(242,245,249,.95)}
+    body.v2cb #v2catbar{transform:none;pointer-events:auto}
+    #v2catbarTrack{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
+    #v2catbarTrack::-webkit-scrollbar{display:none}
+    .v2cbc{flex:none;display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1px solid var(--border);
+      background:var(--d2,rgba(255,255,255,.06));color:inherit;font:600 13px/1 inherit;white-space:nowrap;cursor:pointer}
+    .v2cbc.on{background:var(--g,#00e676);color:#04140b;border-color:transparent}
+    body.v2cb .v2palco{top:104px;height:calc(100svh - 104px)}
+    #psec,#catSec{scroll-margin-top:112px} /* lista não fica atrás do cabeçalho + barra */
     .v2st-row::-webkit-scrollbar{display:none}
     .v2st{flex:none;width:68px;text-align:center;font:600 11.5px/1.2 var(--B);color:var(--text);background:none;border:0;cursor:pointer;padding:0;transition:transform .18s}
     .v2st:active{transform:scale(.95)}
@@ -2599,6 +2611,8 @@
       <div class="hbtn" onclick="openCart()">🛒<span style="font-size:12px;font-weight:700">Carrinho</span><span class="cbadge" id="cbadge">0</span></div>
     </div>
   </header>
+  <!-- 05/12: barra de categorias fixa (aparece ao rolar). Espelha #catTrack: tocar aciona a categoria original (filtra + rola até os produtos). -->
+  <div id="v2catbar" aria-label="Categorias"><div id="v2catbarTrack"></div></div>
 
   <div id="ptr">↻ Atualizando...</div>
 
@@ -3881,7 +3895,8 @@
       tr.innerHTML = cMedia.map(u => {
         if (!u) return `<div class="msl"><div class="msl-ph">📦</div></div>`;
         const iv = u.match(/\.(mp4|webm|mov)/i) || u.includes("video");
-        return `<div class="msl">${iv ? `<video src="${u}" controls playsinline muted></video>` : `<img src="${u}" alt="" loading="lazy" onerror="this.parentNode.innerHTML='<div class=\\'msl-ph\\'>📦</div>'">`}</div>`;
+        // 05/12: foto de 1000 px leva 1–3 s na 1ª vez; a de 400 px (do card, já em cache) aparece na hora por baixo
+        return `<div class="msl">${iv ? `<video src="${u}" controls playsinline muted></video>` : `<img src="${u}" alt="" loading="lazy" style="${/,w_1000\//.test(u) ? `background:url('${u.replace(",w_1000/", ",w_400/")}') center/contain no-repeat` : ""}" onerror="this.parentNode.innerHTML='<div class=\\'msl-ph\\'>📦</div>'">`}</div>`;
       }).join("");
       dots.innerHTML = cMedia.length > 1 ? cMedia.map((_, i) => `<div class="cdot${i === 0 ? " on" : ""}"></div>`).join("") : "";
       document.getElementById("cprev").style.display = cMedia.length > 1 ? "flex" : "none";
@@ -4210,20 +4225,36 @@
     }
 
     // ── WELCOME MODAL ─────────────────────────────────────
+    // 05/12: avisos (cadastro / Instagram) não aparecem mais na chegada (cobriam a loja inteira).
+    // Saem 0,7 s depois que a pessoa FECHA o 1º produto que abriu — já mostrou interesse. No máximo 1 por visita.
+    function gjDepoisDoProduto(fn, primeiro) {
+      window._gjAvisos = window._gjAvisos || [];
+      primeiro ? window._gjAvisos.unshift(fn) : window._gjAvisos.push(fn);
+      if (window._gjAvisosObs) return;
+      const po = document.getElementById("po");
+      if (!po) return;
+      let aberto = !po.classList.contains("hidden");
+      window._gjAvisosObs = new MutationObserver(() => {
+        if (!po.classList.contains("hidden")) { aberto = true; return; }
+        if (!aberto) return;
+        aberto = false;
+        const fn = window._gjAvisos.shift(); window._gjAvisos.length = 0;
+        if (fn) setTimeout(() => { if (po.classList.contains("hidden")) fn(); }, 700);
+      });
+      window._gjAvisosObs.observe(po, { attributes: true, attributeFilter: ["class"] });
+    }
     function initWelcomeModal() {
       const user = localStorage.getItem("gj_user");
       const urlParams = new URLSearchParams(window.location.search);
       const hasDeepLink = urlParams.get("prod"); // não bloqueia quem veio por link direto
       if (!user && !hasDeepLink) {
-        setTimeout(() => {
-          // A2: se o cliente já rolou a página (tá vendo produto/decidindo), não interrompe
-          if (window.scrollY > 200) return;
+        gjDepoisDoProduto(() => {
           // 2026-11-13: no máximo 1 aviso por visita — se o do Instagram já abriu, este fica pra próxima
           const fv = document.getElementById("fvOverlay");
           if (fv && fv.classList.contains("show")) return;
           const m = document.getElementById("wModal");
           if (m) { m.classList.remove("hidden"); document.body.style.overflow = "hidden"; }
-        }, 3500); // 3.5s — cliente vê os produtos antes do modal
+        }, true); // cadastro tem prioridade sobre o Instagram
       }
     }
     function saveWelcomeUser() {
@@ -5056,6 +5087,30 @@
         document.getElementById("psec").scrollIntoView({ behavior: "smooth", block: "start" });
       });
     })();
+    // 05/12: barra fixa de categorias — espelho de #catTrack (mesma lógica de filtro/rolagem ao tocar)
+    (function() {
+      const real = document.getElementById("catTrack"), bar = document.getElementById("v2catbarTrack");
+      if (!real || !bar) return;
+      const montar = () => {
+        bar.innerHTML = [...real.querySelectorAll(".cc")].map(c =>
+          `<button class="v2cbc${c.classList.contains("on") ? " on" : ""}" data-cat="${(c.dataset.cat || "").replace(/"/g, "&quot;")}">` +
+          `${(c.querySelector(".cc-ico") || {}).textContent || ""} ${(c.querySelector(".cc-lbl") || {}).textContent || ""}</button>`).join("");
+        const on = bar.querySelector(".on"); if (on && document.body.classList.contains("v2cb")) on.scrollIntoView({ inline: "center", block: "nearest" });
+      };
+      new MutationObserver(montar).observe(real, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+      montar();
+      bar.addEventListener("click", e => {
+        const b = e.target.closest(".v2cbc"); if (!b) return;
+        const c = [...real.querySelectorAll(".cc")].find(x => (x.dataset.cat || "") === b.dataset.cat);
+        if (c) c.click();
+      });
+      // aparece quando o topo (stories) e a própria seção de categorias saem da tela
+      const vis = { st: true, cat: false };
+      const atualiza = () => document.body.classList.toggle("v2cb", !vis.st && !vis.cat);
+      const io = new IntersectionObserver(es => { es.forEach(x => { vis[x.target.id === "catTrack" ? "cat" : "st"] = x.isIntersecting; }); atualiza(); },
+                                          { rootMargin: "-110px 0px 0px 0px" }); // área sob cabeçalho + barra não conta como visível
+      ["v2stories", "catTrack"].forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); }); // só os botões de categoria (a fileira de marcas fica na mesma seção)
+    })();
     (function() {
       const track = document.getElementById("marcaTrack");
       if (!track) return;
@@ -5144,12 +5199,12 @@
       const ref = document.referrer || "";
       // Não exibir se veio do instagram (já tem o banner específico)
       if (ref.includes("instagram.com")) return;
-      setTimeout(() => {
+      gjDepoisDoProduto(() => {
         const w = document.getElementById("wModal");
-        if ((w && !w.classList.contains("hidden")) || window.scrollY > 200) return; // tenta na próxima visita
+        if (w && !w.classList.contains("hidden")) return; // tenta na próxima visita
         const ov = document.getElementById("fvOverlay");
         if (ov) ov.classList.add("show");
-      }, 4000);
+      });
     })();
 
     function dismissFv(seguiu) {
