@@ -3705,7 +3705,7 @@
         <div class="pname">${esc(p["Nome do Produto"] || "—")}</div>
         ${pm > 0 && pm < pr ? `<div class="pold">${fmt(pr)}</div>` : ""}
         <div class="pprice">${esgotado ? `<span style="color:var(--muted);font-size:14px">Indisponível</span>` : fmt(pfv)}</div>
-        ${!esgotado && parc > 1 ? `<div class="ppar">Parcelamos sem cartão</div>` : ""}
+        ${!esgotado && parc > 1 ? `<div class="ppar">Até ${parc}x sem cartão</div>` : ""}
         ${scarc}
         ${esgotado
           ? `<a href="https://wa.me/${wpp}?text=${encodeURIComponent("Olá! Quero ser avisado quando chegar: " + (p["Nome do Produto"]||""))}" target="_blank" class="padd" style="display:flex;align-items:center;justify-content:center;gap:5px;background:rgba(37,211,102,.1);color:#25d366;border-color:rgba(37,211,102,.25);text-decoration:none">💬 Avise-me</a>`
@@ -3866,7 +3866,7 @@
       document.getElementById("mold").textContent = pm > 0 && pm < pr ? fmt(pr) : "";
       document.getElementById("mprice").textContent = fmt(pfv);
       // 2026-11-13: sem valor de parcela — o plano depende de análise do dono, caso a caso
-      document.getElementById("mpar").textContent = parc > 1 ? "Parcelamento sem cartão, sujeito a análise" : "";
+      document.getElementById("mpar").textContent = parc > 1 ? `Até ${parc}x sem cartão de crédito, sujeito a análise` : "";
       document.getElementById("mdesc").textContent = p["Descrição"] || "";
       document.getElementById("mwpp").href = `https://wa.me/${wpp}?text=Olá!+Interesse+em:+*${encodeURIComponent(p["Nome do Produto"] || "")}*`;
       // coração no modal
