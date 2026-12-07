@@ -422,6 +422,8 @@
       min-width: 0
     }
 
+    .sbox input::-webkit-search-cancel-button { display: none }
+
     .sbox input::placeholder {
       color: var(--muted)
     }
@@ -2621,11 +2623,12 @@
 
   <!-- SEARCH -->
   <div id="sw">
-    <div class="sbox">
-      <span style="font-size:15px;opacity:.42;flex-shrink:0">🔍</span>
-      <input id="sin" type="text" placeholder="Buscar produto..." autocomplete="off" enterkeyhint="search" oninput="onSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarAgora()}">
-      <button id="clrBtn" onclick="clearS()">✕</button>
-    </div>
+    <!-- form: a tecla "Ir/Pesquisar" de qualquer teclado de celular dispara submit (keydown Enter não chega em alguns) -->
+    <form class="sbox" action="javascript:void 0" onsubmit="buscarAgora();return false">
+      <button type="submit" aria-label="Buscar" style="font-size:15px;opacity:.6;flex-shrink:0;background:none;border:0;padding:0;cursor:pointer">🔍</button>
+      <input id="sin" type="search" placeholder="Buscar produto..." autocomplete="off" enterkeyhint="search" oninput="onSearch(this.value)">
+      <button type="button" id="clrBtn" onclick="clearS()">✕</button>
+    </form>
   </div>
 
   <!-- V2: NOVIDADES (stories) — preenchido por v2Monta() -->
@@ -3575,9 +3578,11 @@
       clearTimeout(_searchTimer);
       searchQ = i.value.trim().toLowerCase();
       document.getElementById("clrBtn").style.display = searchQ ? "block" : "none";
+      // desce JÁ (a busca no servidor leva segundos) e de novo depois que o teclado fecha e a lista chega
+      const desce = () => document.getElementById("psec").scrollIntoView({ behavior: "smooth", block: "start" });
+      i.blur(); desce(); setTimeout(desce, 400);
       await _rodarBusca();
-      i.blur();
-      document.getElementById("psec").scrollIntoView({ behavior: "smooth", block: "start" });
+      desce();
     }
     function clearS() { document.getElementById("sin").value = ""; onSearch(""); _searchProds = []; _searchTotal = 0; }
     // ── PRE-LOAD: carrega 30 produtos de cada categoria em background ──
