@@ -2623,7 +2623,7 @@
   <div id="sw">
     <div class="sbox">
       <span style="font-size:15px;opacity:.42;flex-shrink:0">🔍</span>
-      <input id="sin" type="text" placeholder="Buscar produto..." autocomplete="off" oninput="onSearch(this.value)">
+      <input id="sin" type="text" placeholder="Buscar produto..." autocomplete="off" enterkeyhint="search" oninput="onSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarAgora()}">
       <button id="clrBtn" onclick="clearS()">✕</button>
     </div>
   </div>
@@ -3551,23 +3551,33 @@
     // ── SEARCH ───────────────────────────────────────────
     let _searchTimer = null;
     let _searchProds = [], _searchTotal = 0;
-    async function onSearch(v) {
+    // Busca no servidor (2+ letras, sem categoria escolhida) e redesenha a lista
+    async function _rodarBusca() {
+      if (!catA && searchQ.length >= 2) {
+        try {
+          const r = await apiG("getProdutos", { busca: searchQ, limit: 200 });
+          _searchProds = r.produtos || [];
+          _searchTotal = r.total || _searchProds.length;
+        } catch(e) { _searchProds = []; _searchTotal = 0; }
+      } else { _searchProds = []; _searchTotal = 0; }
+      applyF();
+    }
+    function onSearch(v) {
       searchQ = v.toLowerCase();
       document.getElementById("clrBtn").style.display = v ? "block" : "none";
       clearTimeout(_searchTimer);
-      if (!catA && searchQ.length >= 2) {
-        _searchTimer = setTimeout(async () => {
-          try {
-            const r = await apiG("getProdutos", { busca: searchQ, limit: 200 });
-            _searchProds = r.produtos || [];
-            _searchTotal = r.total || _searchProds.length;
-          } catch(e) { _searchProds = []; _searchTotal = 0; }
-          applyF();
-        }, 280);
-      } else {
-        _searchProds = []; _searchTotal = 0;
-        _searchTimer = setTimeout(applyF, 280);
-      }
+      _searchTimer = setTimeout(_rodarBusca, 280);
+    }
+    // 07/12: Enter (ou "Buscar" do teclado do celular) não fazia nada — a lista filtrada fica ~5 telas abaixo.
+    // Agora busca na hora, fecha o teclado e desce até os produtos.
+    async function buscarAgora() {
+      const i = document.getElementById("sin");
+      clearTimeout(_searchTimer);
+      searchQ = i.value.trim().toLowerCase();
+      document.getElementById("clrBtn").style.display = searchQ ? "block" : "none";
+      await _rodarBusca();
+      i.blur();
+      document.getElementById("psec").scrollIntoView({ behavior: "smooth", block: "start" });
     }
     function clearS() { document.getElementById("sin").value = ""; onSearch(""); _searchProds = []; _searchTotal = 0; }
     // ── PRE-LOAD: carrega 30 produtos de cada categoria em background ──
