@@ -97,6 +97,22 @@
       color: var(--text); border-radius: 8px; padding: 4px 8px;
       font-size: 11px; font-family: var(--B); cursor: pointer;
     }
+    /* ══ BOTÃO DIA/NOITE (12/12/2026) — substitui o seletor; alterna Escuro ↔ Claro ══ */
+    .tsw{position:relative;width:64px;height:34px;border-radius:11px;border:0;padding:0;cursor:pointer;flex-shrink:0;
+      background:#0b0f17;box-shadow:inset 0 2px 6px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06);transition:background .5s,box-shadow .5s;-webkit-tap-highlight-color:transparent}
+    .tsw-k{position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(145deg,#2a3042,#151a26);color:#eef2ff;
+      box-shadow:0 0 0 1.5px rgba(150,165,255,.9),0 4px 14px rgba(110,130,255,.55),0 0 22px rgba(110,130,255,.45);
+      transition:transform .55s cubic-bezier(.65,0,.25,1.25),background .5s,box-shadow .5s,color .5s}
+    .tsw svg{position:absolute;width:16px;height:16px;transition:opacity .35s,transform .55s,filter .35s}
+    .tsw .sol{opacity:0;transform:rotate(-90deg) scale(.4);filter:blur(3px)}
+    .tsw canvas{position:absolute;left:-30px;top:-30px;width:124px;height:94px;pointer-events:none}
+    html.theme-light .tsw{background:#e7eaf0;box-shadow:inset 0 2px 6px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06)}
+    html.theme-light .tsw-k{transform:translateX(30px);background:linear-gradient(145deg,#fff,#f1f3f7);color:#1a2332;
+      box-shadow:0 0 0 1.5px rgba(255,167,38,.95),0 4px 14px rgba(255,152,0,.5),0 0 24px rgba(255,167,38,.55)}
+    html.theme-light .tsw .lua{opacity:0;transform:rotate(90deg) scale(.4);filter:blur(3px)}
+    html.theme-light .tsw .sol{opacity:1;transform:none;filter:none}
+    @media(prefers-reduced-motion:reduce){.tsw-k,.tsw svg{transition:none}}
     /* ══ WELCOME MODAL ════════════════════════════════════════════════ */
     #wModal {
       position: fixed; inset: 0; z-index: 400; background: rgba(0,0,0,.72);
@@ -2606,6 +2622,13 @@
         <option value="light">Claro</option>
         <option value="gold">Dourado</option>
       </select>
+      <button class="tsw" id="themeSw" type="button" role="switch" aria-checked="false" aria-label="Tema claro" title="Tema claro / escuro" onclick="toggleTheme()">
+        <span class="tsw-k">
+          <svg class="lua" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21 15.4a.6.6 0 0 0-.7-.8z"/><circle cx="17.5" cy="5" r="1.1"/><circle cx="20.5" cy="8.6" r=".7"/></svg>
+          <svg class="sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+          <canvas width="248" height="188"></canvas>
+        </span>
+      </button>
       <div id="userChip" onclick="openPedidos('compras')" style="display:none;align-items:center;gap:5px;background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.3);border-radius:20px;padding:5px 10px 5px 8px;cursor:pointer;max-width:130px;overflow:hidden;flex-shrink:0">
         <span style="font-size:13px;flex-shrink:0">👤</span>
         <span id="userChipName" style="font-size:11px;font-weight:700;color:var(--g);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
@@ -4312,6 +4335,34 @@
       localStorage.setItem("gj_theme", t);
       const sel = document.getElementById("idxThemeSel");
       if (sel) sel.value = t;
+      syncThemeSw();
+    }
+    // botão dia/noite: claro ↔ escuro (o Dourado sai da tela do cliente; quem tinha salvo volta ao escuro no 1º toque)
+    function syncThemeSw() {
+      const b = document.getElementById("themeSw"); if (!b) return;
+      const claro = document.documentElement.classList.contains("theme-light");
+      b.setAttribute("aria-checked", claro ? "true" : "false");
+      b.setAttribute("aria-label", claro ? "Tema escuro" : "Tema claro");
+    }
+    function toggleTheme() {
+      const claro = document.documentElement.classList.contains("theme-light");
+      themeBurst(claro);
+      applyIdxTheme(claro ? "cyberpunk" : "light");
+    }
+    // ícone "se desfaz" em partículas na troca (pula se o aparelho pede menos movimento)
+    function themeBurst(paraEscuro) {
+      const cv = document.querySelector("#themeSw canvas");
+      if (!cv || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+      const c = cv.getContext("2d"), cor = paraEscuro ? "26,35,50" : "238,242,255", N = 22, ps = [];
+      for (let i = 0; i < N; i++) { const a = Math.random() * 6.283, v = 30 + Math.random() * 70;
+        ps.push({ x: 124 + (Math.random() - .5) * 18, y: 94 + (Math.random() - .5) * 18, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, r: 1.2 + Math.random() * 2.4 }); }
+      const t0 = performance.now();
+      (function f(now) {
+        const k = Math.min(1, (now - t0) / 650); c.clearRect(0, 0, 248, 188);
+        for (const p of ps) { c.globalAlpha = (1 - k) * .95; c.fillStyle = `rgb(${cor})`;
+          c.fillRect(p.x + p.vx * k, p.y + p.vy * k + 30 * k * k, p.r * (1 - k * .5), p.r * (1 - k * .5)); }
+        if (k < 1) requestAnimationFrame(f); else c.clearRect(0, 0, 248, 188);
+      })(t0);
     }
     async function loadTemasIndex() {
       try {
@@ -4332,7 +4383,7 @@
           let cur = localStorage.getItem("gj_theme") || document.documentElement.className.replace("theme-", "") || "cyberpunk";
           if (cur === "botafogo") cur = "gold";
           sel.value = cur;
-          sel.style.display = "";
+          // 12/12: o seletor fica escondido; quem troca o tema é o botão dia/noite (#themeSw)
         }
       } catch(e) {}
     }
@@ -5465,7 +5516,7 @@
       if (!allProds.length) return;
       clearInterval(espera);
       $("#v2zap").href = zap("Olá! Vim pelo site GJ Store!");
-      const ts = $("#idxThemeSel"); if (ts) ts.value = document.documentElement.className.replace("theme-", "") || "cyberpunk";
+      const ts = $("#idxThemeSel"); if (ts) ts.value = document.documentElement.className.replace("theme-", "") || "cyberpunk"; syncThemeSw();
       const g = cfg.TERMOS_GARANTIA || cfg.TERMO_GARANTIA_GLOBAL; if (g) $("#v2garantia").textContent = g + ".";
       pool = allProds.slice(); try { monta(); } catch (e) { console.error("[v2] monta", e); }
       apiG("getProdutos", {limit: 200}).then(r => {
