@@ -2895,16 +2895,6 @@
         <select class="fi" id="cparcelas" style="color-scheme:dark">
           <option value="1">1x à vista</option>
           <option value="2">2x</option>
-          <option value="3">3x</option>
-          <option value="4">4x</option>
-          <option value="5">5x</option>
-          <option value="6">6x</option>
-          <option value="7">7x</option>
-          <option value="8">8x</option>
-          <option value="9">9x</option>
-          <option value="10">10x</option>
-          <option value="11">11x</option>
-          <option value="12">12x</option>
         </select>
       </div>
       <div id="vencRow">
@@ -3703,7 +3693,7 @@
       const pr = Number(p["Preço (R$)"] || 0), pm = Number(p["Preço Promo (R$)"] || 0), pfv = pf(p);
       const imgs = [p["Imagem 1 (URL)"], p["Imagem 2 (URL)"], p["Imagem 3 (URL)"]].filter(Boolean).map(u => cldOpt(u, 400));
       const badge = String(p["Destaque?"] || "").trim().toLowerCase() === "sim" ? `<div class="pb ph">🔥 Destaque</div>` : pm > 0 && pm < pr ? `<div class="pb ps">PROMO</div>` : `<div class="pb pn">Novo</div>`;
-      const parc = Number(p["Parcelas Máx"] || 0);
+      const parc = Math.min(Number(p["Parcelas Máx"] || 0), 2);
       const estRaw = p["Estoque"];
       const temEstoque = estRaw !== null && estRaw !== undefined && estRaw !== "";
       const estoque = temEstoque ? Number(estRaw) : null;
@@ -3883,7 +3873,7 @@
       logAcesso(p["ID"] || "", "Clique_Detalhes");
       logAcao("VIEW_PRODUCT", p["ID"] || "");
       const pr = Number(p["Preço (R$)"] || 0), pm = Number(p["Preço Promo (R$)"] || 0), pfv = pf(p);
-      const parc = Number(p["Parcelas Máx"] || 0);
+      const parc = Math.min(Number(p["Parcelas Máx"] || 0), 2);
       const wpp = getWpp();
       document.getElementById("mname").textContent = p["Nome do Produto"] || "";
       document.getElementById("mold").textContent = pm > 0 && pm < pr ? fmt(pr) : "";
