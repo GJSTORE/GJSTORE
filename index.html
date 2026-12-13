@@ -2895,7 +2895,10 @@
         <select class="fi" id="cparcelas" style="color-scheme:dark">
           <option value="1">1x à vista</option>
           <option value="2">2x</option>
+          <option value="3">3x</option>
+          <option value="4">4x</option>
         </select>
+        <div style="font-size:11px;color:var(--muted);margin-top:5px">Parcelado tem acréscimo e nem todo produto aceita. Confirmamos pelo WhatsApp.</div>
       </div>
       <div id="vencRow">
         <label class="fl">Data de Vencimento</label>
@@ -3693,7 +3696,7 @@
       const pr = Number(p["Preço (R$)"] || 0), pm = Number(p["Preço Promo (R$)"] || 0), pfv = pf(p);
       const imgs = [p["Imagem 1 (URL)"], p["Imagem 2 (URL)"], p["Imagem 3 (URL)"]].filter(Boolean).map(u => cldOpt(u, 400));
       const badge = String(p["Destaque?"] || "").trim().toLowerCase() === "sim" ? `<div class="pb ph">🔥 Destaque</div>` : pm > 0 && pm < pr ? `<div class="pb ps">PROMO</div>` : `<div class="pb pn">Novo</div>`;
-      const parc = Math.min(Number(p["Parcelas Máx"] || 0), 2);
+      const parc = Math.min(Number(p["Parcelas Máx"] || 0), 4);
       const estRaw = p["Estoque"];
       const temEstoque = estRaw !== null && estRaw !== undefined && estRaw !== "";
       const estoque = temEstoque ? Number(estRaw) : null;
@@ -3873,13 +3876,13 @@
       logAcesso(p["ID"] || "", "Clique_Detalhes");
       logAcao("VIEW_PRODUCT", p["ID"] || "");
       const pr = Number(p["Preço (R$)"] || 0), pm = Number(p["Preço Promo (R$)"] || 0), pfv = pf(p);
-      const parc = Math.min(Number(p["Parcelas Máx"] || 0), 2);
+      const parc = Math.min(Number(p["Parcelas Máx"] || 0), 4);
       const wpp = getWpp();
       document.getElementById("mname").textContent = p["Nome do Produto"] || "";
       document.getElementById("mold").textContent = pm > 0 && pm < pr ? fmt(pr) : "";
       document.getElementById("mprice").textContent = fmt(pfv);
       // 2026-11-13: sem valor de parcela — o plano depende de análise do dono, caso a caso
-      document.getElementById("mpar").textContent = parc > 1 ? `Até ${parc}x sem cartão de crédito, sujeito a análise` : "";
+      document.getElementById("mpar").textContent = parc > 1 ? `Até ${parc}x sem cartão de crédito, sujeito a análise e acréscimo` : "";
       document.getElementById("mdesc").textContent = p["Descrição"] || "";
       document.getElementById("mwpp").href = `https://wa.me/${wpp}?text=Olá!+Interesse+em:+*${encodeURIComponent(p["Nome do Produto"] || "")}*`;
       // coração no modal
