@@ -1,4 +1,4 @@
-const CACHE = 'gjstore-v29';
+const CACHE = 'gjstore-v30';
 const SHELL = ['./index.html', './config.js', './manifest.json'];
 
 self.addEventListener('install', e => {
