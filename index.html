@@ -2590,20 +2590,27 @@
     .fxb::before,.fxb::after{content:"";position:absolute;left:50%;top:50%;width:70%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;opacity:0}
     .fxb::before{background:radial-gradient(circle,transparent 38%,color-mix(in srgb,var(--g) 55%,#fff) 52%,transparent 68%);animation:fxOnda .85s cubic-bezier(.2,.8,.3,1) both}
     .fxb::after{width:45%;background:radial-gradient(circle,rgba(255,255,255,.9),transparent 65%);animation:fxClarao .6s ease-out both}
-    .fxb i{position:absolute;left:50%;top:50%;width:0;height:0;font-style:normal;animation:fxVoa 1s cubic-bezier(.18,1.4,.4,1) var(--d) both}
-    .fxb b{position:absolute;transform:translate(-50%,-50%);font-size:clamp(26px,7vw,46px);line-height:1;font-weight:400;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35));
-      animation:fxFlut 3.4s ease-in-out calc(var(--d) + 1s) infinite alternate}
-    .v2astro .fxb b{font-size:clamp(30px,8.5vw,58px)}
+    /* peça = foto recortada do ingrediente (fx/notas/*.webp): sai do centro desfocada (movimento) e assenta girando */
+    .fxb i{position:absolute;left:50%;top:50%;width:0;height:0;font-style:normal;z-index:var(--z,1);animation:fxVoa .95s cubic-bezier(.12,1.3,.35,1) var(--d) both}
+    .fxb i img,.v2astro .fxb i img{position:absolute;display:block;width:var(--w);height:auto;max-width:none;aspect-ratio:auto;object-fit:fill;margin:0;border-radius:0;background:none;
+      transform:translate(-50%,-50%);filter:drop-shadow(0 12px 16px rgba(0,0,0,.45));animation:fxFlut 3.6s ease-in-out calc(var(--d) + .95s) infinite alternate}
+    /* gotas de "suco" na cor da nota: espirram mais longe e somem */
+    .fxb .g{position:absolute;left:50%;top:50%;width:var(--t);height:var(--t);margin:calc(var(--t) / -2) 0 0 calc(var(--t) / -2);border-radius:50%;
+      background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85),var(--c) 42%,color-mix(in srgb,var(--c) 65%,#000));animation:fxGota .8s cubic-bezier(.08,.85,.3,1) var(--d) both}
     @keyframes fxOnda{0%{scale:.1;opacity:1}100%{scale:2.3;opacity:0}}
     @keyframes fxClarao{0%{scale:.3;opacity:0}25%{opacity:.85}100%{scale:1.6;opacity:0}}
-    @keyframes fxVoa{0%{translate:0 0;scale:0;rotate:0deg;opacity:0}15%{opacity:1}100%{translate:var(--x) var(--y);scale:var(--s);rotate:var(--r);opacity:1}}
-    @keyframes fxFlut{to{transform:translate(-50%,calc(-50% - 10px)) rotate(9deg)}}
+    @keyframes fxVoa{0%{translate:0 0;scale:.15;rotate:0deg;opacity:0;filter:blur(7px)}12%{opacity:1}65%{filter:blur(0)}100%{translate:var(--x) var(--y);scale:var(--s);rotate:var(--r);opacity:1;filter:blur(0)}}
+    @keyframes fxFlut{to{transform:translate(-50%,calc(-50% - 9px)) rotate(7deg)}}
+    @keyframes fxGota{0%{translate:0 0;scale:.2;opacity:1}70%{opacity:.9}100%{translate:var(--x) var(--y);scale:1;opacity:0}}
     #mc .msl:first-child img{animation:fxFoto .8s cubic-bezier(.16,1,.3,1) both}
     @keyframes fxFoto{0%{scale:1.35;opacity:0;filter:blur(10px)}100%{scale:1;opacity:1;filter:none}}
     .fxchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 4px}
     .fxchips small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:2px}
-    .fxchips span{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:99px;font-size:13px;font-weight:600;
+    .fxchips span{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 5px;border-radius:99px;font-size:13px;font-weight:600;
       background:color-mix(in srgb,var(--g) 12%,transparent);border:1px solid var(--border);animation:fxChip .5s cubic-bezier(.3,1.5,.5,1) calc(var(--i) * 70ms + .35s) both}
+    .fxchips span img{width:24px;height:24px;object-fit:contain}
+    .fxchips span.so{padding-left:12px}
+    .fxchips a{flex-basis:100%;font-size:11px;color:var(--muted);text-decoration:underline}
     @keyframes fxChip{from{opacity:0;translate:0 10px;scale:.6}}
     /* cards da grade surgem conforme entram na tela — animação presa à rolagem, sem script */
     @supports (animation-timeline:view()){
@@ -5556,54 +5563,67 @@
   /* FX 14/12: notas olfativas tiradas do texto da Descrição explodem em volta do perfume
      (janela do produto + card da abertura). Sem campo novo na planilha. */
   (() => {
+    // [texto na descrição, arquivo em fx/notas/ (nº de fotos; 0 = só etiqueta), nome, cor do "suco"]
     const NOTAS = [
-      [/citr|limao|bergamot|\blima\b|toranja|grapefruit/, "🍋", "Cítrico"],
-      [/laranja|mandarin|tangerin|neroli/, "🍊", "Laranja"],
-      [/\bmaca\b/, "🍏", "Maçã"],
-      [/frutas? vermelh|morango|framboesa|cereja|silvestre|cassis|amora/, "🍓", "Frutas vermelhas"],
-      [/abacaxi|ananas/, "🍍", "Abacaxi"],
-      [/pessego|damasco/, "🍑", "Pêssego"],
-      [/\bcoco\b/, "🥥", "Coco"],
-      [/\brosas?\b/, "🌹", "Rosa"],
-      [/jasmim|floral|\bflor|lirio|tuberosa|peonia|violeta|orquidea|gardenia/, "🌸", "Floral"],
-      [/lavanda/, "💐", "Lavanda"],
-      [/baunilha|vanilla|tonka/, "🍦", "Baunilha"],
-      [/caramel|\bmel\b|praline|gourmand|acucar/, "🍯", "Caramelo"],
-      [/chocolate|cacau/, "🍫", "Cacau"],
-      [/\bcafe\b/, "☕", "Café"],
-      [/especiar|canela|cardamomo|pimenta|cravo|acafrao|gengibre|noz.moscada/, "🌶️", "Especiarias"],
-      [/amadeir|madeira|sandalo|cedro|vetiver|patchouli|\boud\b|agarwood/, "🪵", "Amadeirado"],
-      [/ambar|amber/, "🔶", "Âmbar"],
-      [/almisc|\bmusk/, "☁️", "Almíscar"],
-      [/couro|leather/, "🧥", "Couro"],
-      [/tabaco/, "🍂", "Tabaco"],
-      [/aquat|marinh|oceano|ozon|maresia/, "🌊", "Aquático"],
-      [/menta|hortela|herbal|\bervas?\b|\bcha\b/, "🌿", "Verde"],
-      [/incenso|resina|mirra|olibano/, "🪔", "Incenso"],
-      [/frut(?!as? vermelh)/, "🍇", "Frutado"],
+      [/citr|limao|bergamot|\blima\b|toranja|grapefruit/, "citrico", 2, "Cítrico", "#f5d300"],
+      [/laranja|mandarin|tangerin|neroli/, "laranja", 2, "Laranja", "#ff8a00"],
+      [/\bmaca\b/, "maca", 2, "Maçã", "#8bc34a"],
+      [/frutas? vermelh|morango|framboesa|cereja|silvestre|cassis|amora/, "frutas_vermelhas", 2, "Frutas vermelhas", "#e0153a"],
+      [/abacaxi|ananas/, "abacaxi", 1, "Abacaxi", "#f6c33b"],
+      [/pessego|damasco/, "pessego", 1, "Pêssego", "#f4a17a"],
+      [/\bcoco\b/, "coco", 1, "Coco", "#efe9dc"],
+      [/\brosas?\b/, "rosa", 1, "Rosa", "#c8102e"],
+      [/jasmim|floral|\bflor|lirio|tuberosa|peonia|violeta|orquidea|gardenia/, "floral", 1, "Floral", "#f4efe6"],
+      [/lavanda/, "lavanda", 1, "Lavanda", "#9b7fd1"],
+      [/baunilha|vanilla|tonka/, "baunilha", 1, "Baunilha", "#f0dcaa"],
+      [/caramel|\bmel\b|praline|gourmand|acucar/, "caramelo", 2, "Caramelo", "#c8843a"],
+      [/chocolate|cacau/, "cacau", 2, "Cacau", "#5a3320"],
+      [/\bcafe\b/, "cafe", 1, "Café", "#4a2c1a"],
+      [/especiar|canela|cardamomo|pimenta|cravo|acafrao|gengibre|noz.moscada/, "especiarias", 2, "Especiarias", "#b5541c"],
+      [/amadeir|madeira|sandalo|cedro|vetiver|patchouli|\boud\b|agarwood/, "amadeirado", 2, "Amadeirado", "#a0703c"],
+      [/ambar|amber/, "ambar", 1, "Âmbar", "#e8a317"],
+      [/almisc|\bmusk/, "almiscar", 1, "Almíscar", "#f2f2f2"],
+      [/couro|leather/, "", 0, "Couro", "#6b3e26"],
+      [/tabaco/, "", 0, "Tabaco", "#7a5230"],
+      [/aquat|marinh|oceano|ozon|maresia/, "", 0, "Aquático", "#3fb7e8"],
+      [/menta|hortela|herbal|\bervas?\b|\bcha\b/, "verde", 1, "Verde", "#3fa34d"],
+      [/incenso|resina|mirra|olibano/, "incenso", 1, "Incenso", "#e0b04a"],
+      [/frut(?!as? vermelh)/, "frutado", 1, "Frutado", "#8e44ad"],
     ];
     const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     const calmo = matchMedia("(prefers-reduced-motion:reduce)").matches;
+    const foto = (n, k) => `fx/notas/${n.arq}-${k}.webp`;
     // até 5 notas, na ordem em que aparecem no texto (saída → fundo)
     const notasDe = p => {
       if (!/perf|decant|amostra/.test(norm(p["Categoria"] + " " + p["Nome do Produto"]))) return [];
       const t = norm(p["Descrição"]);
-      return NOTAS.map(([re, e, nome]) => ({i: t.search(re), e, nome})).filter(n => n.i >= 0).sort((a, b) => a.i - b.i).slice(0, 5);
+      return NOTAS.map(([re, arq, fotos, nome, cor]) => ({i: t.search(re), arq, fotos, nome, cor})).filter(n => n.i >= 0).sort((a, b) => a.i - b.i).slice(0, 5);
     };
-    // raio em frações da metade da caixa: [.6,.9] = perto das bordas; >1 = por fora (card da abertura)
-    function explode(caixa, notas, raio) {
+    // espera as fotos (até 450 ms) para não voar peça em branco
+    const carrega = srcs => Promise.race([Promise.all(srcs.map(s => { const im = new Image(); im.src = s; return im.decode().catch(() => {}); })), new Promise(r => setTimeout(r, 450))]);
+    // raio em frações da metade da caixa: <1 = dentro, perto das bordas; >1 = saindo por fora (card da abertura)
+    async function explode(caixa, notas, raio, tam) {
       caixa.querySelector(".fxb")?.remove();
       if (calmo) return;
-      const w = caixa.offsetWidth / 2, hh = caixa.offsetHeight / 2, lista = notas.concat(notas).slice(0, 8), n = lista.length;
+      const fotos = notas.flatMap(n => Array.from({length: n.fotos}, (_, k) => foto(n, k + 1)));
+      const lista = []; for (let i = 0; fotos.length && lista.length < Math.max(6, Math.min(fotos.length, 8)); i++) lista.push(fotos[i % fotos.length]);
+      const cores = notas.map(n => n.cor);
       const b = document.createElement("span"); b.className = "fxb"; b.setAttribute("aria-hidden", "true");
-      b.innerHTML = lista.map((x, i) => {
-        const a = i / n * 2 * Math.PI - Math.PI / 2 + (Math.random() - .5) * .5, r = raio[0] + Math.random() * (raio[1] - raio[0]);
-        return `<i style="--x:${(Math.cos(a) * r * w).toFixed(0)}px;--y:${(Math.sin(a) * r * hh).toFixed(0)}px;--r:${Math.round(Math.random() * 70 - 35)}deg;--s:${(.75 + Math.random() * .45).toFixed(2)};--d:${i * 35}ms"><b>${x.e}</b></i>`;
-      }).join("");
+      await carrega([...new Set(lista)]);
+      const w = caixa.offsetWidth / 2, hh = caixa.offsetHeight / 2, n = lista.length, px = Math.round(caixa.offsetWidth * tam);
+      const pos = (i, tot, r0, r1) => { const a = (i + .5) / tot * 2 * Math.PI - Math.PI / 2 + (Math.random() - .5) * .4, r = r0 + Math.random() * (r1 - r0); return [Math.cos(a) * r * w, Math.sin(a) * r * hh]; };
+      b.innerHTML = lista.map((src, i) => {
+        const [x, y] = pos(i, n, raio[0], raio[1]), s = .72 + Math.random() * .5;
+        return `<i style="--x:${x | 0}px;--y:${y | 0}px;--r:${Math.round(Math.random() * 90 - 45)}deg;--s:${s.toFixed(2)};--z:${Math.round(s * 10)};--d:${i * 30}ms;--w:${px}px"><img src="${src}" alt=""></i>`;
+      }).join("") + (cores.length ? Array.from({length: 16}, (_, i) => {
+        const [x, y] = pos(i, 16, raio[1] * .9, raio[1] * 1.5);
+        return `<span class="g" style="--x:${x | 0}px;--y:${y | 0}px;--t:${(5 + Math.random() * 11) | 0}px;--c:${cores[i % cores.length]};--d:${(Math.random() * 120) | 0}ms"></span>`;
+      }).join("") : "");
+      caixa.querySelector(".fxb")?.remove();
       caixa.appendChild(b);
     }
     window.fxNotas = notasDe;
-    window.fxAstro = (el, p) => { try { const n = notasDe(p); if (n.length) explode(el, n, [1.1, 1.35]); } catch (e) { console.error("[fx] astro", e); } };
+    window.fxAstro = (el, p) => { try { const n = notasDe(p); if (n.some(x => x.fotos)) explode(el, n, [.95, 1.25], .4); } catch (e) { console.error("[fx] astro", e); } };
     const abrir = openP;
     window.openP = openP = function (p) {
       abrir(p);
@@ -5612,8 +5632,9 @@
         let ch = document.getElementById("fxnotas");
         if (!ch) { ch = document.createElement("div"); ch.id = "fxnotas"; ch.className = "fxchips"; document.getElementById("mdesc").before(ch); }
         ch.hidden = !notas.length;
-        ch.innerHTML = notas.length ? `<small>Notas</small>` + notas.map((x, i) => `<span style="--i:${i}">${x.e} ${x.nome}</span>`).join("") : "";
-        explode(document.getElementById("mc"), notas, [.74, .98]);
+        ch.innerHTML = notas.length ? `<small>Notas</small>` + notas.map((x, i) => x.fotos ? `<span style="--i:${i}"><img src="${foto(x, 1)}" alt="">${x.nome}</span>` : `<span class="so" style="--i:${i}">${x.nome}</span>`).join("")
+          + (notas.some(x => x.fotos) ? `<a href="fx/notas/creditos.html" target="_blank" rel="noopener">Fotos das notas: créditos</a>` : "") : "";
+        explode(document.getElementById("mc"), notas, [.78, 1.02], .23);
       } catch (e) { console.error("[fx] produto", e); }
     };
   })();
