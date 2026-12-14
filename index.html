@@ -5572,22 +5572,22 @@
       [/abacaxi|ananas/, "abacaxi", 1, "Abacaxi", "#f6c33b"],
       [/pessego|damasco/, "pessego", 1, "Pêssego", "#f4a17a"],
       [/\bcoco\b/, "coco", 1, "Coco", "#efe9dc"],
-      [/\brosas?\b/, "rosa", 1, "Rosa", "#c8102e"],
-      [/jasmim|floral|\bflor|lirio|tuberosa|peonia|violeta|orquidea|gardenia/, "floral", 1, "Floral", "#f4efe6"],
-      [/lavanda/, "lavanda", 1, "Lavanda", "#9b7fd1"],
-      [/baunilha|vanilla|tonka/, "baunilha", 1, "Baunilha", "#f0dcaa"],
-      [/caramel|\bmel\b|praline|gourmand|acucar/, "caramelo", 2, "Caramelo", "#c8843a"],
-      [/chocolate|cacau/, "cacau", 2, "Cacau", "#5a3320"],
-      [/\bcafe\b/, "cafe", 1, "Café", "#4a2c1a"],
-      [/especiar|canela|cardamomo|pimenta|cravo|acafrao|gengibre|noz.moscada/, "especiarias", 2, "Especiarias", "#b5541c"],
-      [/amadeir|madeira|sandalo|cedro|vetiver|patchouli|\boud\b|agarwood/, "amadeirado", 2, "Amadeirado", "#a0703c"],
-      [/ambar|amber/, "ambar", 1, "Âmbar", "#e8a317"],
-      [/almisc|\bmusk/, "almiscar", 1, "Almíscar", "#f2f2f2"],
+      [/\brosas?\b/, "", 0, "Rosa", "#c8102e"],
+      [/jasmim|floral|\bflor|lirio|tuberosa|peonia|violeta|orquidea|gardenia/, "", 0, "Floral", "#f4efe6"],
+      [/lavanda/, "", 0, "Lavanda", "#9b7fd1"],
+      [/baunilha|vanilla|tonka/, "", 0, "Baunilha", "#f0dcaa"],
+      [/caramel|\bmel\b|praline|gourmand|acucar/, "", 0, "Caramelo", "#c8843a"],
+      [/chocolate|cacau/, "", 0, "Cacau", "#5a3320"],
+      [/\bcafe\b/, "", 0, "Café", "#4a2c1a"],
+      [/especiar|canela|cardamomo|pimenta|cravo|acafrao|gengibre|noz.moscada/, "", 0, "Especiarias", "#b5541c"],
+      [/amadeir|madeira|sandalo|cedro|vetiver|patchouli|\boud\b|agarwood/, "", 0, "Amadeirado", "#a0703c"],
+      [/ambar|amber/, "", 0, "Âmbar", "#e8a317"],
+      [/almisc|\bmusk/, "", 0, "Almíscar", "#f2f2f2"],
       [/couro|leather/, "", 0, "Couro", "#6b3e26"],
       [/tabaco/, "", 0, "Tabaco", "#7a5230"],
       [/aquat|marinh|oceano|ozon|maresia/, "", 0, "Aquático", "#3fb7e8"],
-      [/menta|hortela|herbal|\bervas?\b|\bcha\b/, "verde", 1, "Verde", "#3fa34d"],
-      [/incenso|resina|mirra|olibano/, "incenso", 1, "Incenso", "#e0b04a"],
+      [/menta|hortela|herbal|\bervas?\b|\bcha\b/, "", 0, "Verde", "#3fa34d"],
+      [/incenso|resina|mirra|olibano/, "", 0, "Incenso", "#e0b04a"],
       [/frut(?!as? vermelh)/, "frutado", 1, "Frutado", "#8e44ad"],
     ];
     const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -5606,8 +5606,8 @@
       caixa.querySelector(".fxb")?.remove();
       if (calmo) return;
       const fotos = notas.flatMap(n => Array.from({length: n.fotos}, (_, k) => foto(n, k + 1)));
-      const lista = []; for (let i = 0; fotos.length && lista.length < Math.max(6, Math.min(fotos.length, 8)); i++) lista.push(fotos[i % fotos.length]);
-      const cores = notas.map(n => n.cor);
+      const lista = []; for (let i = 0; fotos.length && lista.length < Math.min(8, Math.max(4, fotos.length * 2)); i++) lista.push(fotos[i % fotos.length]);
+      const cores = notas.filter(n => n.fotos).map(n => n.cor); // gotas só das frutas
       const b = document.createElement("span"); b.className = "fxb"; b.setAttribute("aria-hidden", "true");
       await carrega([...new Set(lista)]);
       const w = caixa.offsetWidth / 2, hh = caixa.offsetHeight / 2, n = lista.length, px = Math.round(caixa.offsetWidth * tam);
