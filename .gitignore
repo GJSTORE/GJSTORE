@@ -26,3 +26,7 @@ gas/.clasp.json
 # credenciais — NUNCA commitar
 .env.local
 **/.env.local
+
+# dados com custo e fornecedor, só na máquina do dono
+catalogo/data/produtos.json
+catalogo/data/smartphone-db.json
