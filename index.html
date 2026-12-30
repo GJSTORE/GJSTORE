@@ -114,6 +114,8 @@
     html.theme-light .tsw .sol{opacity:1;transform:none;filter:none}
     @media(prefers-reduced-motion:reduce){.tsw-k,.tsw svg{transition:none}}
     /* troca de tema por mancha de tinta (igual ao SIGMA): a tela nova se espalha a partir do botão */
+    /* a mancha já entra na cor final: com o esmaecimento normal do fundo ela sairia cinza. O botão segue animando */
+    html.mv-tinta,html.mv-tinta :not(.tsw,.tsw *),html.mv-tinta :not(.tsw,.tsw *)::before,html.mv-tinta :not(.tsw,.tsw *)::after{transition:none!important}
     html.mv-tinta::view-transition-old(root),html.mv-tinta::view-transition-new(root){animation:none;mix-blend-mode:normal}
     html.mv-tinta::view-transition-new(root){-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:0 0;mask-size:0 0}
     /* ══ WELCOME MODAL ════════════════════════════════════════════════ */
