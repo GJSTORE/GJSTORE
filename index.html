@@ -103,16 +103,19 @@
     .tsw-k{position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;
       background:linear-gradient(145deg,#2a3042,#151a26);color:#eef2ff;
       box-shadow:0 0 0 1.5px rgba(150,165,255,.9),0 4px 14px rgba(110,130,255,.55),0 0 22px rgba(110,130,255,.45);
-      transition:transform .55s cubic-bezier(.65,0,.25,1.25),background .5s,box-shadow .5s,color .5s}
+      transition:transform .55s cubic-bezier(.2,0,.38,.9),background .5s,box-shadow .5s,color .5s}
     .tsw svg{position:absolute;width:16px;height:16px;transition:opacity .35s,transform .55s,filter .35s}
     .tsw .sol{opacity:0;transform:rotate(-90deg) scale(.4);filter:blur(3px)}
     .tsw canvas{position:absolute;left:-30px;top:-30px;width:124px;height:94px;pointer-events:none}
-    html.theme-light .tsw{background:#e7eaf0;box-shadow:inset 0 2px 6px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06)}
+    html.theme-light .tsw{background:#c9d2de;box-shadow:inset 0 2px 6px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.14)}
     html.theme-light .tsw-k{transform:translateX(30px);background:linear-gradient(145deg,#fff,#f1f3f7);color:#1a2332;
       box-shadow:0 0 0 1.5px rgba(255,167,38,.95),0 4px 14px rgba(255,152,0,.5),0 0 24px rgba(255,167,38,.55)}
     html.theme-light .tsw .lua{opacity:0;transform:rotate(90deg) scale(.4);filter:blur(3px)}
     html.theme-light .tsw .sol{opacity:1;transform:none;filter:none}
     @media(prefers-reduced-motion:reduce){.tsw-k,.tsw svg{transition:none}}
+    /* troca de tema por mancha de tinta (igual ao SIGMA): a tela nova se espalha a partir do botão */
+    html.mv-tinta::view-transition-old(root),html.mv-tinta::view-transition-new(root){animation:none;mix-blend-mode:normal}
+    html.mv-tinta::view-transition-new(root){-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:0 0;mask-size:0 0}
     /* ══ WELCOME MODAL ════════════════════════════════════════════════ */
     #wModal {
       position: fixed; inset: 0; z-index: 400; background: rgba(0,0,0,.72);
@@ -4390,7 +4393,9 @@
     // ── TEMA DINÂMICO (planilha) ──────────────────────────
     function applyIdxTheme(t) {
       if (t === "botafogo") t = "gold";
-      document.documentElement.className = t === "cyberpunk" ? "" : "theme-" + t;
+      const h = document.documentElement; // só mexe em theme-*: a mancha usa outra classe no <html>
+      h.classList.remove("theme-light", "theme-gold");
+      if (t !== "cyberpunk") h.classList.add("theme-" + t);
       localStorage.setItem("gj_theme", t);
       const sel = document.getElementById("idxThemeSel");
       if (sel) sel.value = t;
@@ -4403,10 +4408,53 @@
       b.setAttribute("aria-checked", claro ? "true" : "false");
       b.setAttribute("aria-label", claro ? "Tema escuro" : "Tema claro");
     }
-    function toggleTheme() {
-      const claro = document.documentElement.classList.contains("theme-light");
+    // A tela nova se espalha como mancha de tinta a partir do botão. Sem suporte ou com "reduzir movimento": troca direto.
+    async function toggleTheme() {
+      const html = document.documentElement;
+      if (html.classList.contains("mv-tinta")) return; // toque repetido no meio do efeito
+      const claro = html.classList.contains("theme-light");
+      const troca = () => applyIdxTheme(claro ? "cyberpunk" : "light");
       themeBurst(claro);
-      applyIdxTheme(claro ? "cyberpunk" : "light");
+      if (!document.startViewTransition || matchMedia("(prefers-reduced-motion:reduce)").matches) { troca(); return; }
+      html.classList.add("mv-tinta");
+      try { await _mancha(); } catch (e) { html.classList.remove("mv-tinta"); troca(); return; }
+      const r = document.getElementById("themeSw").getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const vt = document.startViewTransition(troca);
+      vt.finished.finally(() => html.classList.remove("mv-tinta"));
+      vt.ready.then(() => html.animate(_manchaQuadros(x, y, Math.round(R * 3.3), R),
+        { duration: 1400, easing: "linear", pseudoElement: "::view-transition-new(root)", fill: "forwards" })).catch(() => {});
+    }
+    // Copiado de SIGMA-MRO/sandbox-gas/front-delta/micro-sigma.js. Gotas: ângulo, alcance, atraso, tamanho final.
+    const _GOTAS = [[-.5,.55,.02,.30],[.9,.80,.06,.24],[2.2,.65,.10,.34],[3.3,.90,.04,.22],[4.4,.50,.12,.28],[5.3,.75,.08,.26],[1.5,.85,.14,.20],[-1.3,.60,.16,.24]];
+    let _manchaOk = false;
+    async function _mancha() { // desenha a mancha uma vez em bitmap: refazer o filtro SVG a cada quadro trava o celular
+      if (_manchaOk) return;
+      const faz = async (seed) => {
+        const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='768' height='768' viewBox='0 0 200 200'><filter id='f' x='-20%' y='-20%' width='140%' height='140%'>"
+          + "<feTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='4' seed='" + seed + "'/><feDisplacementMap in='SourceGraphic' scale='44'/></filter>"
+          + "<g filter='url(#f)'><circle cx='100' cy='100' r='78'/><circle cx='170' cy='34' r='9'/><circle cx='26' cy='170' r='7'/><circle cx='178' cy='152' r='5'/></g></svg>";
+        const img = new Image(); img.src = "data:image/svg+xml," + encodeURIComponent(svg); await img.decode();
+        const c = document.createElement("canvas"); c.width = c.height = 768; c.getContext("2d").drawImage(img, 0, 0, 768, 768);
+        return "url(" + c.toDataURL("image/png") + ")";
+      };
+      const [A, B] = [await faz(7), await faz(21)];
+      const camadas = [A].concat(_GOTAS.map((_, i) => (i % 2 ? A : B))).join(",");
+      const s = document.createElement("style");
+      s.textContent = "html.mv-tinta::view-transition-new(root){-webkit-mask-image:" + camadas + ";mask-image:" + camadas + "}";
+      document.head.appendChild(s); _manchaOk = true;
+    }
+    function _manchaQuadros(x, y, S, R) { // camada 0 = onda principal; as outras = gotas engolidas por ela
+      const out = [], N = 48, sai = (p) => 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 3);
+      for (let k = 0; k <= N; k++) {
+        const t = k / N, tam = [Math.round(S * (1 - Math.pow(1 - t, 2.4)))], pos = [(x - tam[0] / 2) + "px " + (y - tam[0] / 2) + "px"];
+        _GOTAS.forEach(([ang, alc, atr, fim]) => {
+          const p = sai((t - atr) / (1 - atr)), d = R * alc * p, sz = t > atr ? Math.round(S * fim * (.15 + .85 * p)) : 0;
+          tam.push(sz); pos.push((x + Math.cos(ang) * d - sz / 2) + "px " + (y + Math.sin(ang) * d - sz / 2) + "px");
+        });
+        out.push({ offset: t, maskSize: tam.map((v) => v + "px " + v + "px").join(","), maskPosition: pos.join(",") });
+      }
+      return out;
     }
     // ícone "se desfaz" em partículas na troca (pula se o aparelho pede menos movimento)
     function themeBurst(paraEscuro) {
